@@ -1,1 +1,149 @@
+```{r transformData, include=FALSE}
+library(dplyr)
+hiv.tables <- hiv %>%
+  # Remove unnecessary variables
+  select(
+    any_of(c(
+      "DiagnHIV", "CTX", "Vitamin", "IPT", "Infection",
+      "Adherence", "AdherenceR"
+    ))
+  ) %>%
+  mutate(
+    # Re-code categorical values
+    Sex = case_when(
+      as.character(Sex) == "F" ~ "Female",
+      as.character(Sex) == "M" ~ "Male",
+      TRUE ~ as.character(Sex)
+    ),
+    TB = case_when(
+      as.character(TB) == "y" ~ "Positive",
+      as.character(TB) == "n" ~ "Negative",
+      TRUE ~ as.character(TB)
+    ),
+    District = case_when(
+      as.character(District) == "1" ~ "Misungwi",
+      as.character(District) == "2" ~ "others",
+      TRUE ~ as.character(District)
+    ),
+    WHOstage = case_when(
+      as.character(WHOstage) == "1" ~ "I",
+      as.character(WHOstage) == "2" ~ "II",
+      as.character(WHOstage) == "3" ~ "III",
+      as.character(WHOstage) == "4" ~ "IV",
+      TRUE ~ as.character(WHOstage)
+    ),
 
+    # Create and recode ARV regimen
+    ARV = case_when(
+      as.character(ARVregimen) == "1" ~ "3TC+AZT+NVP",
+      as.character(ARVregimen) == "2" ~ "3TC+AZT+EFV",
+      as.character(ARVregimen) == "3" ~ "ABC+3CT+EFV",
+      as.character(ARVregimen) %in% c("4", "5") ~ "ABC+3TC+LPV/r",
+      as.character(ARVregimen) == "6" ~ "TDF+FDC+ATV/r",
+      as.character(ARVregimen) == "7" ~ "ABC+3TC+ATV/r",
+      TRUE ~ NA_character_
+    ),
+    ARVpi = case_when(
+      as.character(ARVregimen) %in% c("1", "2", "3") ~ "Non-PI",
+      as.character(ARVregimen) %in% c("4", "5", "6", "7") ~ "PI",
+      TRUE ~ NA_character_
+    ),
+
+    # Calculate time on ART in years and categorize it
+    timeART = as.numeric(
+      as.Date("2017-12-31") - as.Date(ARVStart)
+    ) / 365.25,
+    timeART.grp = cut(
+      timeART,
+      breaks = c(-Inf, 2, 6, 9, Inf),
+      labels = c("3-24M", "25M-5Yr", "6-8Yr", "9+Yr"),
+      right = TRUE,
+      ordered_result = TRUE
+    ),
+
+    # Categorize number of ARV tablets taken
+    ARVtab.grp = cut(
+      ARVtablet,
+      breaks = c(-Inf, 2.5, 4.5, 6, Inf),
+      labels = c("<=2.4", "2.5-4.4", "4.5-5.9", "6+"),
+      right = FALSE,
+      ordered_result = TRUE
+    ),
+
+    # Recode nutrition and categorize CD4 counts
+    Nutrition = case_when(
+      as.character(Nutrition) == "1" ~ "Normal",
+      as.character(Nutrition) == "2" ~ "Moderate",
+      as.character(Nutrition) == "3" ~ "Severe",
+      TRUE ~ as.character(Nutrition)
+    ),
+    cd4.grp1 = case_when(
+      is.na(CD4) ~ NA_character_,
+      CD4 <= 350 ~ "<=350",
+      CD4 > 350 ~ "351+"
+    ),
+    cd4.grp2 = case_when(
+      is.na(CD4) ~ NA_character_,
+      CD4 <= 500 ~ "<=500",
+      CD4 > 500 ~ "501+"
+    ),
+
+    # Recode caregiver and family variables
+    Relation = case_when(
+      as.character(Relation) == "1" ~ "Mother",
+      as.character(Relation) == "2" ~ "Father",
+      as.character(Relation) == "3" ~ "Relative",
+      as.character(Relation) == "4" ~ "Others",
+      TRUE ~ as.character(Relation)
+    ),
+    RelativeHIV = case_when(
+      as.character(RelativeHIV) == "y" ~ "Yes",
+      as.character(RelativeHIV) == "n" ~ "No",
+      TRUE ~ as.character(RelativeHIV)
+    ),
+    SiblingsHIV = case_when(
+      as.character(SiblingsHIV) == "y" ~ "Yes",
+      as.character(SiblingsHIV) == "n" ~ "No",
+      TRUE ~ as.character(SiblingsHIV)
+    ),
+    Literacy = case_when(
+      as.character(Literacy) == "y" ~ "Yes",
+      as.character(Literacy) == "n" ~ "No",
+      TRUE ~ as.character(Literacy)
+    ),
+
+    # Viral load suppression
+    vlSuppress = case_when(
+      is.na(VLcat) ~ NA_integer_,
+      VLcat < 2 ~ 1L,
+      TRUE ~ 0L
+    )
+  ) %>%
+  # Keep the variables used in the analysis
+  select(
+    Sex, TB, District, WHOstage, ARVpi, ARV, timeART.grp, ARVtab.grp,
+    Nutrition, cd4.grp1, Relation, RelativeHIV, SiblingsHIV, Literacy,
+    timeART, Nregimens, cd4.grp2, vlSuppress
+  )
+
+hiv.tables <- labelled::set_variable_labels(
+  hiv.tables,
+  Sex = "Gender",
+  TB = "History of TB",
+  District = "District: 1=Misungwi,2=others",
+  WHOstage = "WHO Clinical Staging",
+  ARVpi = "ART PI-NonPI",
+  ARV = "ARV regimens",
+  timeART.grp = "Time on ART Category",
+  ARVtab.grp = "number of ARV tablet/day",
+  Nutrition = "Nutritional Status",
+  cd4.grp1 = "CD4 group: 350",
+  Relation = "Relation with Caregiver",
+  RelativeHIV = "HIV+ Caregiver",
+  SiblingsHIV = "HIV+ Siblings",
+  Literacy = "Literacy of caregiver",
+  timeART = "Time on ART Years",
+  Nregimens = "Previous Regimens",
+  cd4.grp2 = "CD4 group: 500",
+  vlSuppress = "Viral Suppression"
+)
