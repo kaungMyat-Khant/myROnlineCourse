@@ -1,0 +1,91 @@
+---
+title: "R Markdown"
+author: "KK"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE,
+                      message = FALSE,
+                      warning = FALSE,
+                      comment = "")
+```
+
+# R Markdown
+
+**R Markdown** uses *markdown* language to render your reports and manuscripts. One click is all is need to write up your desire document types:
+
+-   **Writer documents**
+    -   *Microsoft word file*
+    -   *PDF file*
+        -   require Tex and a little bit annoying
+    -   *HTML file*
+-   **Presentation**
+    -   *PowerPoint*
+-   **Interactive document**
+    -   *Shiny dashboard*
+
+## How to write R Markdown cheaply
+
+Three essential components:
+
+## 1.  YAML Header
+
+    -   At the start of the file
+    -   Write between two "---"
+    -   Use indentations for options
+
+## 2.  Text
+
+### Header is hashtags followed by one space
+```
+# Header 1
+## Header 2
+### Header 3
+#### Header 4
+##### Header 5
+###### Header 6
+```
+#### Text
+    -   *italic* **bold** ***italic bold*** ^superscript^ ~subscript~ (`*italic* **bold** ***italic bold*** ^superscript^ ~subscript~`)
+
+    -   Tap two space and Enter to separate paragraphs\
+         or backlash for new line
+
+#### List
+    -   Tab plus dash plus Tab for un-ordered list items 
+
+        1.  Number plus Tab is ordered list
+
+#### Equation
+    -   $equation = formuala$ to insert equation (`$1 + 2 = 3$`)
+
+    -   `$$E = mc^{2}$$` to insert equation block
+
+ $$E = mc^{2}$$
+
+
+#### Reference
+    -   to insert ***URL***: <https://www.facebook.com/>
+
+```[Attached link](https://www.facebook.com/)```
+
+[Facebook](https://www.facebook.com/)
+
+```![image](IMG_3633-1087x1536.jpg)```
+
+![Cat](https://www.artensterben.de/en/tilcayo-tiger-cat-new-cat-species-bolivia)
+    
+## 3.  R Code Chunk
+
+    -   write between two verbatim mark as follow:
+
+    ```{r}
+    print("Write the code here")
+    ```
+
+    -   $shortcut=ctrl+alt+i$
+    -   {r codename, include = TRUE or FALSE} to include the code in your report\
+    -   It's better use the **finalfit** code together with **dplyr/magrittr**, and **knitr** packages
+
