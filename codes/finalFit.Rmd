@@ -1,9 +1,51 @@
+---
+title: "Final Fit with R Markdown"
+author: "KK"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+    df_print: paged
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE,
+                      message = FALSE,
+                      warning = FALSE,
+                      comment = "")
+```
+
+
+## 1.  Load the packages and set up
+
+```{r attachPackage, include=FALSE}
+rm(list = ls())
+library(cowplot)
+library(dplyr)
+library(ggplot2)
+library(finalfit)
+```
+
+## 2.  Import the data set
+
+```{r readData, include=FALSE}
+hiv <- readxl::read_excel("C:/docs/R_teaching/data/pone_Adherence_ART.xls")
+
+```
+
+## 3.  Transform data
+
 ```{r transformData, include=FALSE}
 library(dplyr)
 hiv.tables <- hiv %>%
   # Remove unnecessary variables
   select(
-    any_of(c(
+    !any_of(c(
       "DiagnHIV", "CTX", "Vitamin", "IPT", "Infection",
       "Adherence", "AdherenceR"
     ))
@@ -147,3 +189,111 @@ hiv.tables <- labelled::set_variable_labels(
   cd4.grp2 = "CD4 group: 500",
   vlSuppress = "Viral Suppression"
 )
+```
+
+## 4.  Set up your final fitted outcomes and explanatory
+
+```{r setFinalfit, include=F}
+dependent <- "vlSuppress"
+explanatory <- setdiff(names(hiv.tables), dependent)
+```
+
+From now on, we want our output in the file. So, include=T.
+
+## 5.  Exploratory data analysis
+
+
+```{r EDA, include=TRUE, fig.cap="Figure 1. Viral laod suppression by duration of ART", fig.align='left'}
+hiv.tables %>% 
+  ggplot(mapping = aes(x = vlSuppress, y = timeART.grp))+
+  geom_col(fill = "#00BE68")+
+  labs(x = "Number of cases with viral load suppression",
+       y = "ART duration")+
+  theme_bw()
+```
+
+\n
+
+## 6.  Findings
+
+```{r table1, include=TRUE}
+hiv.tables %>% 
+  dplyr::mutate(vlSuppress = factor(vlSuppress,
+                                    levels = c(0,1),
+                                    labels = c("No","Yes"))) %>% 
+  summary_factorlist(
+  dependent = dependent,
+  explanatory = explanatory,
+  total_col = T,
+  add_col_totals = T,
+  digits = c(2,2,3,2,0)
+) -> t1
+knitr::kable(
+  t1,
+  col.names = c("Variables","Values","No","Yes","Total"),
+  align = c("l","l","r","r","r"),
+  caption = "Table 1. Background characteristics of patients taking ART"
+)
+```
+
+
+
+```{r table2, include=TRUE}
+hiv.tables %>% 
+  dplyr::mutate(vlSuppress = factor(vlSuppress,
+                                    levels = c(0,1),
+                                    labels = c("No","Yes"))) %>% 
+  summary_factorlist(
+  dependent = dependent,
+  explanatory = c("timeART.grp","Sex","Nutrition"),
+  cont = "median",
+  cont_range = T,
+  p = T,
+  p_cat = "fisher",
+  digits = c(2,2,3,2,0)
+) -> t2
+knitr::kable(
+  t2,
+  col.names = c("Variables","Values","No","Yes","P value"),
+  align = c("l","l","r","r","r"),
+  caption = "Table 2. Comparing characteristics of patients taking ART with viral load suppression status"
+)
+```
+
+
+```{r testFinalfit, include=FALSE}
+hiv.tables %>% 
+  dplyr::mutate(vlSuppress = factor(vlSuppress,
+                                    levels = c(0,1),
+                                    labels = c("No","Yes"))) %>%
+  finalfit(
+    dependent = "vlSuppress",
+         explanatory = c("timeART.grp","Sex","Nutrition"),
+         explanatory_multi = "timeART.grp",
+         metrics = T
+  )
+```
+
+  
+
+```{r tableFinalfit, include=TRUE}
+hiv.tables %>% 
+  dplyr::mutate(vlSuppress = factor(vlSuppress,
+                                    levels = c(0,1),
+                                    labels = c("No","Yes"))) %>%
+  finalfit(
+    dependent = "vlSuppress",
+    explanatory = c("timeART.grp","Sex","Nutrition"),
+    add_dependent_label = T) %>% 
+  knitr::kable() 
+```
+
+```{r forestPlot, include=TRUE, fig.cap = "Figure 2. Forest plot of the regression"}
+hiv.tables %>% 
+  dplyr::mutate(vlSuppress = factor(vlSuppress,
+                                    levels = c(0,1),
+                                    labels = c("No","Yes"))) %>%
+  or_plot(
+    dependent = "vlSuppress",
+    explanatory = c("timeART.grp","Sex","Nutrition")) 
+```
